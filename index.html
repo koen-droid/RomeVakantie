@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roma Nascosta — Verborgen Parels & Wandelroutes</title>
+  <meta name="description" content="Ontdek Rome's verborgen parels: van de Thermen van Caracalla tot het Sleutelgat op de Aventijn. Interactieve kaart met wandelroutes voor april." />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════ TOKENS ═══════════════════ */
+    :root, [data-theme="light"] {
+      --text-xs:   clamp(0.75rem,  0.7rem + 0.25vw, 0.875rem);
+      --text-sm:   clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem,     0.95rem + 0.25vw, 1.125rem);
+      --text-lg:   clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+
+      --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
+      --space-4: 1rem;    --space-5: 1.25rem; --space-6: 1.5rem;
+      --space-8: 2rem;    --space-10: 2.5rem;
+
+      --color-bg:           #faf6f0;
+      --color-surface:      #f4ede3;
+      --color-surface-2:    #ede4d8;
+      --color-border:       #d6c8b5;
+      --color-divider:      #e0d6c8;
+      --color-text:         #2a1f14;
+      --color-text-muted:   #7a6a56;
+      --color-text-faint:   #b8a890;
+
+      --color-primary:      #b5451b;
+      --color-primary-h:    #8f3313;
+      --color-primary-bg:   #f5e0d6;
+      --color-gold:         #c9820e;
+      --color-gold-bg:      #f5e6c0;
+      --color-green:        #2a6e4a;
+      --color-blue:         #1a4a8a;
+
+      --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px rgba(42,31,20,0.08);
+      --shadow-md: 0 4px 16px rgba(42,31,20,0.13);
+      --shadow-lg: 0 8px 32px rgba(42,31,20,0.18);
+
+      --trans: 160ms cubic-bezier(0.16,1,0.3,1);
+      --font-d: 'Playfair Display', Georgia, serif;
+      --font-b: 'DM Sans', system-ui, sans-serif;
+      --sidebar-w: 370px;
+    }
+    [data-theme="dark"] {
+      --color-bg:         #1a1510;
+      --color-surface:    #231c15;
+      --color-surface-2:  #2c2318;
+      --color-border:     #3e3325;
+      --color-divider:    #302619;
+      --color-text:       #ecddd0;
+      --color-text-muted: #8a7a65;
+      --color-text-faint: #5a4f40;
+      --color-primary:    #e07050;
+      --color-primary-h:  #f08868;
+      --color-primary-bg: #4a2015;
+      --color-gold:       #e8a830;
+      --color-gold-bg:    #3a2c10;
+      --color-green:      #4a9e70;
+      --color-blue:       #5a8ad0;
+      --shadow-sm: 0 1px 4px rgba(0,0,0,0.35);
+      --shadow-md: 0 4px 18px rgba(0,0,0,0.45);
+      --shadow-lg: 0 8px 36px rgba(0,0,0,0.55);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        --color-bg:#1a1510;--color-surface:#231c15;--color-surface-2:#2c2318;
+        --color-border:#3e3325;--color-divider:#302619;--color-text:#ecddd0;
+        --color-text-muted:#8a7a65;--color-text-faint:#5a4f40;
+        --color-primary:#e07050;--color-primary-h:#f08868;--color-primary-bg:#4a2015;
+        --color-gold:#e8a830;--color-gold-bg:#3a2c10;--color-green:#4a9e70;--color-blue:#5a8ad0;
+        --shadow-sm:0 1px 4px rgba(0,0,0,0.35);--shadow-md:0 4px 18px rgba(0,0,0,0.45);
+        --shadow-lg:0 8px 36px rgba(0,0,0,0.55);
+      }
+    }
+
+    /* ═══════════════════ RESET ═══════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-b);
+      font-size: var(--text-base);
+      color: var(--color-text);
+      background: var(--color-bg);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    button { cursor: pointer; background: none; border: none; font: inherit; color: inherit; }
+
+    /* ═══════════════════ HEADER ═══════════════════ */
+    .hdr {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-3) var(--space-6);
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+      z-index: 500;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      text-decoration: none;
+    }
+    .logo svg { width: 34px; height: 34px; flex-shrink: 0; }
+    .logo-txt {
+      font-family: var(--font-d);
+      font-size: var(--text-lg);
+      font-weight: 600;
+      color: var(--color-text);
+      line-height: 1.1;
+    }
+    .logo-txt span {
+      display: block;
+      font-family: var(--font-b);
+      font-size: var(--text-xs);
+      font-weight: 400;
+      color: var(--color-text-muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .hdr-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--color-gold-bg);
+      color: var(--color-gold);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+    }
+    .btn-icon {
+      width: 34px; height: 34px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--color-text-muted);
+      transition: background var(--trans), color var(--trans);
+    }
+    .btn-icon:hover { background: var(--color-surface-2); color: var(--color-text); }
+
+    /* ═══════════════════ LAYOUT ═══════════════════ */
+    .app { display: flex; flex: 1; overflow: hidden; }
+
+    /* ═══════════════════ SIDEBAR ═══════════════════ */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: 300px;
+      background: var(--color-surface);
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .april-banner {
+      padding: var(--space-3) var(--space-4);
+      background: linear-gradient(135deg, var(--color-primary-bg), var(--color-gold-bg));
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      gap: var(--space-3);
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+    .april-banner-text {
+      font-size: var(--text-xs);
+      color: var(--color-text);
+      line-height: 1.55;
+    }
+    .april-banner-text strong { color: var(--color-primary); font-weight: 600; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--color-border);
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1;
+      padding: var(--space-3) var(--space-2);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-bottom: 2px solid transparent;
+      transition: color var(--trans), border-color var(--trans);
+    }
+    .tab:hover { color: var(--color-text); }
+    .tab.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+
+    /* Filter pills */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--color-divider);
+      flex-shrink: 0;
+    }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--color-border);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--color-text-muted);
+      background: var(--color-bg);
+      transition: all var(--trans);
+    }
+    .pill:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    .pill.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.75; }
+    .pill.active .pill-dot { opacity: 1; }
+
+    /* Scroll area */
+    .scroll {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-border) transparent;
+    }
+    .scroll::-webkit-scrollbar { width: 4px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+
+    /* Tab panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ═══════════════════ LOCATION CARDS ═══════════════════ */
+    .loc-list { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+    .loc-card {
+      background: var(--color-bg);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: border-color var(--trans), box-shadow var(--trans), transform var(--trans);
+      overflow: hidden;
+    }
+    .loc-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .loc-card.active { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-bg); }
+    .loc-inner { padding: var(--space-4); }
+
+    .card-head { display: flex; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-2); }
+    .card-ico {
+      width: 38px; height: 38px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; flex-shrink: 0;
+    }
+    .ico-ancient { background: color-mix(in srgb, #b5451b 12%, var(--color-bg)); }
+    .ico-view    { background: color-mix(in srgb, #2a6e4a 12%, var(--color-bg)); }
+    .ico-market  { background: color-mix(in srgb, #c9820e 12%, var(--color-bg)); }
+    .ico-nature  { background: color-mix(in srgb, #2a6e4a 12%, var(--color-bg)); }
+    .ico-quarter { background: color-mix(in srgb, #1a4a8a 12%, var(--color-bg)); }
+
+    .card-title {
+      font-family: var(--font-d);
+      font-size: var(--text-base);
+      font-weight: 600;
+      color: var(--color-text);
+      line-height: 1.25;
+    }
+    .card-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 2px; }
+    .card-desc { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.55; margin-bottom: var(--space-3); }
+
+    .meta-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .meta { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-muted); }
+    .meta svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+    .tip {
+      padding: var(--space-3);
+      background: var(--color-gold-bg);
+      border-radius: var(--radius-md);
+      border-left: 3px solid var(--color-gold);
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--color-text);
+    }
+    .tip b { font-weight: 600; color: var(--color-gold); }
+
+    /* ═══════════════════ ROUTES ═══════════════════ */
+    .rte-list { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+    .rte-card {
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      background: var(--color-bg);
+      cursor: pointer;
+      overflow: hidden;
+      transition: box-shadow var(--trans), border-color var(--trans);
+    }
+    .rte-card:hover { box-shadow: var(--shadow-md); }
+    .rte-card.active { border-color: var(--color-primary); }
+
+    .rte-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-4);
+    }
+    .rte-bar { width: 4px; align-self: stretch; border-radius: 2px; flex-shrink: 0; }
+    .rte-name { font-family: var(--font-d); font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+    .rte-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 2px; }
+
+    .rte-stats {
+      display: flex; gap: var(--space-4);
+      padding: 0 var(--space-4) var(--space-3);
+    }
+    .rte-stat { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-muted); }
+    .rte-stat svg { width: 11px; height: 11px; }
+
+    .rte-stops { padding: 0 var(--space-4) var(--space-3); }
+    .stop {
+      display: flex; align-items: flex-start; gap: var(--space-3);
+      position: relative; padding-bottom: var(--space-3);
+    }
+    .stop:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 10px; top: 22px; bottom: 0;
+      width: 2px;
+      background: var(--color-border);
+    }
+    .stop-n {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--color-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700;
+      color: var(--color-text-muted);
+      background: var(--color-surface);
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .stop-txt { font-size: var(--text-sm); color: var(--color-text); font-weight: 500; }
+    .stop-detail { font-size: 11px; color: var(--color-text-muted); font-weight: 400; margin-top: 1px; }
+
+    .rte-tip {
+      margin: 0 var(--space-4) var(--space-4);
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--color-text);
+      border-left: 3px solid;
+    }
+    .rte-tip b { font-weight: 600; }
+
+    /* ═══════════════════ MAP ═══════════════════ */
+    .map-wrap { flex: 1; position: relative; }
+    #map { width: 100%; height: 100%; }
+
+    /* Map overlay controls */
+    .map-btns {
+      position: absolute;
+      top: var(--space-4); right: var(--space-4);
+      display: flex; flex-direction: column; gap: var(--space-2);
+      z-index: 400;
+    }
+    .map-btn {
+      width: 38px; height: 38px;
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--color-text);
+      box-shadow: var(--shadow-sm);
+      font-size: var(--text-sm); font-weight: 700;
+      transition: background var(--trans), box-shadow var(--trans);
+    }
+    .map-btn:hover { background: var(--color-surface-2); box-shadow: var(--shadow-md); }
+
+    /* Map legend */
+    .map-legend {
+      position: absolute;
+      bottom: var(--space-4); right: var(--space-4);
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3) var(--space-4);
+      box-shadow: var(--shadow-sm);
+      z-index: 400;
+      font-size: 11px;
+    }
+    .leg-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); font-size: 9px; margin-bottom: var(--space-2); }
+    .leg-item { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); margin-bottom: 3px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Leaflet popup override */
+    .leaflet-popup-content-wrapper {
+      background: var(--color-surface) !important;
+      border: 1.5px solid var(--color-border) !important;
+      border-radius: var(--radius-lg) !important;
+      box-shadow: var(--shadow-lg) !important;
+      padding: 0 !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: auto !important;
+      min-width: 220px;
+      max-width: 260px;
+    }
+    .leaflet-popup-tip { background: var(--color-surface) !important; }
+    .pop-body { padding: var(--space-4); }
+    .pop-cat { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 3px; }
+    .pop-name { font-family: var(--font-d); font-size: var(--text-base); font-weight: 600; color: var(--color-text); line-height: 1.25; margin-bottom: 5px; }
+    .pop-desc { font-size: 12px; color: var(--color-text-muted); line-height: 1.5; }
+    .leaflet-popup-close-button { color: var(--color-text-muted) !important; font-size: 16px !important; padding: 6px 8px !important; }
+
+    /* Mobile */
+    .mobile-toggle { display: none; }
+    @media (max-width: 768px) {
+      :root { --sidebar-w: 100%; }
+      .badge { display: none; }
+      .logo-txt span { display: none; }
+      .app { position: relative; }
+      .sidebar {
+        position: absolute; bottom: 0; left: 0; right: 0;
+        width: 100%; max-width: 100%; height: 55%;
+        border-right: none; border-top: 2px solid var(--color-border);
+        transform: translateY(calc(100% - 50px));
+        transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+        z-index: 600;
+      }
+      .sidebar.open { transform: translateY(0); }
+      .mobile-toggle {
+        display: flex; align-items: center; gap: var(--space-2);
+        position: absolute; bottom: var(--space-6); left: 50%; transform: translateX(-50%);
+        z-index: 450; background: var(--color-primary); color: #fff;
+        border-radius: var(--radius-full); padding: var(--space-3) var(--space-6);
+        font-size: var(--text-sm); font-weight: 600; box-shadow: var(--shadow-lg);
+      }
+      .map-legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <a href="#" class="logo" aria-label="Roma Nascosta home">
+      <!-- Inline SVG logo: stylised keyhole + dome -->
+      <svg viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="17" cy="17" r="16" stroke="var(--color-primary)" stroke-width="1.8"/>
+        <!-- dome arch -->
+        <path d="M8 24 Q17 10 26 24" stroke="var(--color-primary)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <!-- keyhole -->
+        <circle cx="17" cy="17" r="3.5" stroke="var(--color-gold)" stroke-width="1.5" fill="none"/>
+        <path d="M15.5 20 L18.5 20 L18 24 L16 24 Z" fill="var(--color-gold)"/>
+        <!-- bottom flourish -->
+        <path d="M10 27 Q17 24 24 27" stroke="var(--color-gold)" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+      </svg>
+      <div class="logo-txt">
+        Roma Nascosta
+        <span>Verborgen Parels · April 2026</span>
+      </div>
+    </a>
+    <div class="hdr-right">
+      <div class="badge">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        April
+      </div>
+      <button class="btn-icon" id="theme-btn" aria-label="Thema wisselen">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- APP -->
+  <div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <!-- April banner -->
+      <div class="april-banner">
+        <span style="font-size:18px; flex-shrink:0; margin-top:1px">🌸</span>
+        <div class="april-banner-text">
+          <strong>April in Rome</strong> — ideaal reisseizoen. Temperaturen 16–20°C, langere dagen, minder drukte dan zomer. Rosentuin op Aventijn bloeit eind april.
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" data-tab="places">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Plekken
+        </button>
+        <button class="tab" data-tab="routes">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Wandelroutes
+        </button>
+      </div>
+
+      <!-- Filter pills -->
+      <div class="filters" id="filters">
+        <button class="pill active" data-f="all"><span class="pill-dot" style="background:var(--color-text-muted)"></span>Alle</button>
+        <button class="pill" data-f="ancient"><span class="pill-dot" style="background:#b5451b"></span>Antiek</button>
+        <button class="pill" data-f="view"><span class="pill-dot" style="background:#2a6e4a"></span>Uitzicht</button>
+        <button class="pill" data-f="market"><span class="pill-dot" style="background:#c9820e"></span>Markt</button>
+        <button class="pill" data-f="nature"><span class="pill-dot" style="background:#2a6e4a"></span>Natuur</button>
+        <button class="pill" data-f="quarter"><span class="pill-dot" style="background:#1a4a8a"></span>Wijk</button>
+      </div>
+
+      <!-- Content -->
+      <div class="scroll">
+        <div class="panel active" id="panel-places">
+          <div class="loc-list" id="loc-list"></div>
+        </div>
+        <div class="panel" id="panel-routes">
+          <div class="rte-list" id="rte-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAP -->
+    <div class="map-wrap">
+      <div id="map"></div>
+
+      <!-- Custom zoom + reset -->
+      <div class="map-btns">
+        <button class="map-btn" id="zi" aria-label="Zoom in">+</button>
+        <button class="map-btn" id="zo" aria-label="Zoom uit">−</button>
+        <button class="map-btn" id="zr" aria-label="Reset" title="Overzicht">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="leg-title">Categorie</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#b5451b"></div>Antiek Rome</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#2a6e4a"></div>Uitzicht / Natuur</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#c9820e"></div>Markt / Wijk</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#1a4a8a"></div>Buurt</div>
+        <div style="margin-top:6px; padding-top:6px; border-top:1px solid var(--color-border)">
+          <div class="leg-item"><div style="width:22px;height:3px;border-radius:2px;background:#b5451b;flex-shrink:0"></div>Route A</div>
+          <div class="leg-item"><div style="width:22px;height:3px;border-radius:2px;background:#2a6e4a;flex-shrink:0"></div>Route B</div>
+          <div class="leg-item"><div style="width:22px;height:3px;border-radius:2px;background:#1a4a8a;flex-shrink:0"></div>Route C</div>
+        </div>
+      </div>
+
+      <!-- Mobile toggle -->
+      <button class="mobile-toggle" id="mob-toggle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Bekijk plekken
+      </button>
+    </div>
+  </div>
+
+  <script>
+  // ═══════════════════ DATA ═══════════════════
+  const LOCS = [
+    {
+      id:'caracalla', name:'Thermen van Caracalla', sub:'Viale delle Terme di Caracalla',
+      cat:'ancient', emoji:'🏛️', ll:[41.8790, 12.4924],
+      desc:'De op een na grootste Romeinse badtherme, indrukwekkend bewaard. Spectaculairder dan het Colosseum, slechts een fractie van de bezoekers.',
+      hours:'Di–zo 9:00–19:00 (ma gesloten)', price:'€8', time:'1,5–2 uur',
+      tip:'April: de ochtendlichtval creëert dramatische schaduwen. Controleer de programmering voor avond-opera-uitvoeringen.'
+    },
+    {
+      id:'mercati', name:'Mercati di Traiano', sub:'Via IV Novembre 94',
+      cat:'ancient', emoji:'🏺', ll:[41.8957, 12.4867],
+      desc:'Het oudste overdekte winkelcentrum ter wereld (107 n.Chr.), uitgebouwd in de flank van de Quirinaalsheuvel. Fascinanter dan de aangrenzende Fori.',
+      hours:'Dagelijks 9:30–19:30', price:'€15 / gratis Rome-inwoners', time:'1,5–2 uur',
+      tip:'Bezoek vroeg in de ochtend voor het gouden uur-licht op de Trajanuszuil. Minder bekend maar architectonisch fascinerender dan de Fori Imperiali.'
+    },
+    {
+      id:'keyhole', name:'Aventijn Sleutelgat', sub:'Piazza dei Cavalieri di Malta 3',
+      cat:'view', emoji:'🗝️', ll:[41.8824, 12.4779],
+      desc:'Door het sleutelgat van de Villa del Priorato di Malta zie je een perfect gekadreerd uitzicht op de koepel van de Sint-Pieter — vanuit drie staten tegelijk.',
+      hours:'Altijd toegankelijk (24/7)', price:'Gratis', time:'15–30 min',
+      tip:'April: kom vroeg (7:00–8:00) voor magisch ochtendlicht en geen rij. Combineer met de naburige Giardino degli Aranci voor extra panorama\'s.'
+    },
+    {
+      id:'testaccio', name:'Testaccio Markt', sub:'Via Beniamino Franklin',
+      cat:'market', emoji:'🥩', ll:[41.8766, 12.4780],
+      desc:'Authentiekste voedselmarkt van Rome in een modern gebouw. Proef de echte Romeinse keuken: supplì, cacio e pepe en lokale delicatessen.',
+      hours:'Ma–za 7:00–14:00', price:'Gratis entree', time:'1–2 uur',
+      tip:'April: lokale artisjokken (carciofi alla romana) zijn op hun allerbest. Bezoek box 15 voor de beste supplì all\'amatriciana van de stad.'
+    },
+    {
+      id:'caffarella', name:'Parco della Caffarella', sub:'Via della Caffarella',
+      cat:'nature', emoji:'🌿', ll:[41.8622, 12.5230],
+      desc:'Vergeten agrarisch park naast de Via Appia Antica. Middeleeuwse boerderijen, Romeinse graven, schaapskuddes en wildgroeiende flora.',
+      hours:'Altijd toegankelijk', price:'Gratis', time:'2–4 uur',
+      tip:'April is het absolute hoogtepunt: velden vol wilde bloemen (anemonen, papavers, orchideeën). Neem de route langs de Almo-beek.'
+    },
+    {
+      id:'pigneto', name:'Pigneto', sub:'Wijk Oost-Rome',
+      cat:'quarter', emoji:'🎭', ll:[41.8890, 12.5380],
+      desc:'Rome\'s hipste buurt buiten het toeristencircuit. Arbeidersbuurt omgevormd tot street art, kleine theaters en authentieke trattorie. Pasolini-erfgoed.',
+      hours:'Hele dag; avondleven v.a. 18:00', price:'Gratis', time:'2–3 uur',
+      tip:'Donderdag t/m zaterdag is de Via del Pigneto autovrij — perfecte aperitivo-sfeer. April: buitenterrassen zijn net open.'
+    },
+    {
+      id:'gianicolo', name:'Gianicolo Terrasse', sub:'Piazzale Garibaldi',
+      cat:'view', emoji:'🌅', ll:[41.8939, 12.4636],
+      desc:'Het beste panorama van Rome — nauwelijks bekend bij toeristen. Elke dag om 12:00 klinkt het kanonschot, een 150 jaar oude traditie.',
+      hours:'Altijd toegankelijk', price:'Gratis', time:'1 uur',
+      tip:'April: kom voor zonsondergang (±19:30–20:00) voor gouden licht over de daken. Combineer met een wandeling door Villa Pamphilj.'
+    }
+  ];
+
+  const ROUTES = [
+    {
+      id:'rA', name:'Aventijn & Testaccio', sub:'Klassieke heuvels, verborgen uitzichten',
+      color:'#b5451b', dist:'4,5 km', dur:'2,5–3 uur', diff:'Gemakkelijk',
+      stops:[
+        {n:'Testaccio Markt', d:'Start met ochtendmarkt + koffie (7:30)'},
+        {n:'Cimitero Acattolico', d:'Begraafplaats met graf van Keats'},
+        {n:'Giardino degli Aranci', d:'Panorama over Rome'},
+        {n:'Aventijn Sleutelgat', d:'Piazza dei Cavalieri di Malta'},
+        {n:'Santa Sabina', d:'Vroegchristelijke basiliek (422 n.Chr.)'}
+      ],
+      tip:'Rosentuin naast de Giardino degli Aranci opent eind april — gratis.',
+      path:[[41.8766,12.4780],[41.8796,12.4783],[41.8828,12.4777],[41.8824,12.4779],[41.8840,12.4780]]
+    },
+    {
+      id:'rB', name:'Antiek Rome Zuid', sub:'Via Appia & Parco della Caffarella',
+      color:'#2a6e4a', dist:'6 km', dur:'3–4 uur', diff:'Gemiddeld',
+      stops:[
+        {n:'Thermen van Caracalla', d:'Start bij opening (9:00)'},
+        {n:'Via Appia Antica', d:'Oudste weg van Rome — 312 v.Chr.'},
+        {n:'Sepolcro di Cecilia Metella', d:'Indrukwekkend Romeins mausoleum'},
+        {n:'Parco della Caffarella', d:'Wilde bloemen, schapen, Campagna'},
+        {n:'Nimfeo di Egeria', d:'Verborgen grotto, altijd koel'}
+      ],
+      tip:'Zondagochtend is de Via Appia Antica autovrij — beste moment om te lopen.',
+      path:[[41.8790,12.4924],[41.8680,12.5050],[41.8560,12.5200],[41.8622,12.5230],[41.8600,12.5195]]
+    },
+    {
+      id:'rC', name:'Pigneto & Oost-Rome', sub:'Street art, aperitivo, authentiek leven',
+      color:'#1a4a8a', dist:'3 km', dur:'2–3 uur', diff:'Gemakkelijk',
+      stops:[
+        {n:'Porta Maggiore', d:'Vertrekpunt — imposante Romeinse poort'},
+        {n:'Via del Pigneto', d:'Hoofdstraat met terrasjes en art'},
+        {n:'Via Fanfulla da Lodi', d:'Muurschilderingen & Pasolini-erfgoed'},
+        {n:'Mercato Torpignattara', d:'Multiculturele lokale markt'},
+        {n:'Aperitivo op terras', d:'Afsluiten met Campari Spritz (€6–8)'}
+      ],
+      tip:'Donderdag en vrijdagavond zijn het levendigst op de hoofdstraat.',
+      path:[[41.8910,12.5283],[41.8895,12.5310],[41.8890,12.5380],[41.8870,12.5420],[41.8885,12.5395]]
+    }
+  ];
+
+  // ═══════════════════ THEME ═══════════════════
+  const html = document.documentElement;
+  let theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  html.setAttribute('data-theme', theme);
+  const themeBtn = document.getElementById('theme-btn');
+  function setThemeIcon() {
+    themeBtn.innerHTML = theme === 'dark'
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
+  setThemeIcon();
+  themeBtn.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', theme);
+    setThemeIcon();
+    // update tile layer appearance
+    if (tileLayer) {
+      map.removeLayer(tileLayer);
+      tileLayer = addTiles();
+    }
+  });
+
+  // ═══════════════════ MAP INIT (Leaflet) ═══════════════════
+  // Disable default zoom control — using custom buttons
+  const map = L.map('map', { zoomControl: false, attributionControl: true })
+    .setView([41.8960, 12.4964], 13);
+
+  // Tile layer — CartoDB Positron (light) or Dark Matter
+  let tileLayer;
+  function addTiles() {
+    const url = theme === 'dark'
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+    const t = L.tileLayer(url, {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 19
+    });
+    t.addTo(map);
+    return t;
+  }
+  tileLayer = addTiles();
+
+  // ═══════════════════ CUSTOM MARKER ICONS ═══════════════════
+  const CAT_COLORS = {
+    ancient: '#b5451b', view: '#2a6e4a', market: '#c9820e',
+    nature: '#2a6e4a', quarter: '#1a4a8a'
+  };
+  const CAT_LABELS = {
+    ancient:'Antiek Rome', view:'Uitzicht', market:'Markt', nature:'Natuur', quarter:'Buurt'
+  };
+
+  function makeIcon(emoji, color) {
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
+        <path d="M18 2C10.27 2 4 8.27 4 16c0 10 14 26 14 26S32 26 32 16C32 8.27 25.73 2 18 2z"
+              fill="${color}" stroke="white" stroke-width="2"/>
+        <text x="18" y="21" text-anchor="middle" dominant-baseline="middle" font-size="14">${emoji}</text>
+      </svg>`;
+    return L.divIcon({
+      html: svg,
+      iconSize: [36, 44],
+      iconAnchor: [18, 44],
+      popupAnchor: [0, -44],
+      className: ''
+    });
+  }
+
+  // ═══════════════════ MARKERS & POPUPS ═══════════════════
+  const markerMap = {};
+
+  LOCS.forEach(loc => {
+    const icon = makeIcon(loc.emoji, CAT_COLORS[loc.cat]);
+    const marker = L.marker(loc.ll, { icon })
+      .addTo(map)
+      .bindPopup(`
+        <div class="pop-body">
+          <div class="pop-cat">${CAT_LABELS[loc.cat]}</div>
+          <div class="pop-name">${loc.name}</div>
+          <div class="pop-desc">${loc.desc}</div>
+        </div>
+      `, { maxWidth: 260 });
+
+    marker.on('click', () => highlightCard(loc.id));
+    markerMap[loc.id] = marker;
+  });
+
+  // ═══════════════════ ROUTE POLYLINES ═══════════════════
+  const polylines = {};
+  ROUTES.forEach(r => {
+    const poly = L.polyline(r.path, {
+      color: r.color,
+      weight: 4,
+      opacity: 0,
+      dashArray: '8, 6',
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+    // white underline for contrast
+    const polyBg = L.polyline(r.path, {
+      color: '#ffffff',
+      weight: 7,
+      opacity: 0,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+    polyBg.bringToBack();
+    polylines[r.id] = { poly, polyBg };
+  });
+
+  let activeRoute = null;
+  function toggleRoute(routeId) {
+    // hide all
+    Object.entries(polylines).forEach(([id, {poly, polyBg}]) => {
+      poly.setStyle({ opacity: 0 });
+      polyBg.setStyle({ opacity: 0 });
+    });
+    document.querySelectorAll('.rte-card').forEach(c => c.classList.remove('active'));
+
+    if (activeRoute === routeId) { activeRoute = null; return; }
+    activeRoute = routeId;
+
+    const { poly, polyBg } = polylines[routeId];
+    poly.setStyle({ opacity: 0.85 });
+    polyBg.setStyle({ opacity: 0.5 });
+
+    const r = ROUTES.find(r => r.id === routeId);
+    if (r) map.fitBounds(L.latLngBounds(r.path), { padding: [60, 60], animate: true });
+
+    document.querySelector(`.rte-card[data-id="${routeId}"]`)?.classList.add('active');
+  }
+
+  // ═══════════════════ RENDER SIDEBAR — PLACES ═══════════════════
+  function renderLocs(filter = 'all') {
+    const list = document.getElementById('loc-list');
+    list.innerHTML = '';
+    const items = filter === 'all' ? LOCS : LOCS.filter(l => l.cat === filter);
+
+    items.forEach(loc => {
+      const card = document.createElement('div');
+      card.className = 'loc-card';
+      card.dataset.id = loc.id;
+      card.innerHTML = `
+        <div class="loc-inner">
+          <div class="card-head">
+            <div class="card-ico ico-${loc.cat}">${loc.emoji}</div>
+            <div>
+              <div class="card-title">${loc.name}</div>
+              <div class="card-sub">${loc.sub}</div>
+            </div>
+          </div>
+          <div class="card-desc">${loc.desc}</div>
+          <div class="meta-row">
+            <div class="meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              ${loc.hours}
+            </div>
+            <div class="meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              ${loc.price}
+            </div>
+            <div class="meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+              ${loc.time}
+            </div>
+          </div>
+          <div class="tip"><b>🌸 April:</b> ${loc.tip}</div>
+        </div>`;
+
+      card.addEventListener('click', () => {
+        flyTo(loc);
+        highlightCard(loc.id);
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function highlightCard(id) {
+    document.querySelectorAll('.loc-card').forEach(c => c.classList.remove('active'));
+    const card = document.querySelector(`.loc-card[data-id="${id}"]`);
+    if (card) { card.classList.add('active'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  }
+
+  function flyTo(loc) {
+    map.flyTo(loc.ll, 15, { animate: true, duration: 0.8 });
+    markerMap[loc.id].openPopup();
+  }
+
+  // ═══════════════════ RENDER SIDEBAR — ROUTES ═══════════════════
+  function renderRoutes() {
+    const list = document.getElementById('rte-list');
+    list.innerHTML = '';
+    ROUTES.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'rte-card';
+      card.dataset.id = r.id;
+      const stops = r.stops.map((s, i) => `
+        <div class="stop">
+          <div class="stop-n" style="border-color:${r.color};color:${r.color}">${i+1}</div>
+          <div>
+            <div class="stop-txt">${s.n}</div>
+            <div class="stop-detail">${s.d}</div>
+          </div>
+        </div>`).join('');
+
+      card.innerHTML = `
+        <div class="rte-head">
+          <div class="rte-bar" style="background:${r.color}"></div>
+          <div>
+            <div class="rte-name">${r.name}</div>
+            <div class="rte-sub">${r.sub}</div>
+          </div>
+        </div>
+        <div class="rte-stats">
+          <div class="rte-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            ${r.dist}
+          </div>
+          <div class="rte-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            ${r.dur}
+          </div>
+          <div class="rte-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            ${r.diff}
+          </div>
+        </div>
+        <div class="rte-stops">${stops}</div>
+        <div class="rte-tip" style="border-left-color:${r.color};background:color-mix(in srgb,${r.color} 8%,var(--color-bg))">
+          <b style="color:${r.color}">🌸 April:</b> ${r.tip}
+        </div>`;
+
+      card.addEventListener('click', () => toggleRoute(r.id));
+      list.appendChild(card);
+    });
+  }
+
+  // ═══════════════════ TABS ═══════════════════
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+      document.getElementById('filters').style.display = tab.dataset.tab === 'places' ? '' : 'none';
+    });
+  });
+
+  // ═══════════════════ FILTER PILLS ═══════════════════
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      renderLocs(pill.dataset.f);
+    });
+  });
+
+  // ═══════════════════ MAP BUTTONS ═══════════════════
+  document.getElementById('zi').addEventListener('click', () => map.zoomIn());
+  document.getElementById('zo').addEventListener('click', () => map.zoomOut());
+  document.getElementById('zr').addEventListener('click', () => {
+    map.flyTo([41.8960, 12.4964], 13, { animate: true });
+    map.closePopup();
+    document.querySelectorAll('.loc-card').forEach(c => c.classList.remove('active'));
+  });
+
+  // ═══════════════════ MOBILE ═══════════════════
+  const sidebar = document.getElementById('sidebar');
+  let mobOpen = false;
+  document.getElementById('mob-toggle').addEventListener('click', () => {
+    mobOpen = !mobOpen;
+    sidebar.classList.toggle('open', mobOpen);
+    document.getElementById('mob-toggle').innerHTML = mobOpen
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Sluit'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Bekijk plekken';
+  });
+
+  // ═══════════════════ INIT ═══════════════════
+  renderLocs();
+  renderRoutes();
+  </script>
+</body>
+</html>
